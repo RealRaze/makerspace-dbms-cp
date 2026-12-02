@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Makerspace Management Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <header>
+        <div class="header-row">
+            <h1>Makerspace Management Dashboard</h1>
+            <div class="header-tools" id="header-tools">
+                <label class="sr-only" for="scan-input">Scan RFID or barcode</label>
+                <input id="scan-input" type="text" placeholder="Scan / type code (STU-1, ITM-5)  [ / ]" autocomplete="off" aria-describedby="scan-help">
+                <span id="scan-help" class="sr-only">Barcode and RFID readers type the code and press Enter. Press slash to focus this field.</span>
+                <button id="scan-cam-btn" class="hidden" title="Scan with camera" aria-label="Scan with camera">Camera</button>
+                <label class="sr-only" for="poll-interval">Refresh interval</label>
+                <select id="poll-interval" title="Live refresh interval">
+                    <option value="1000">1s</option>
+                    <option value="3000" selected>3s</option>
+                    <option value="5000">5s</option>
+                    <option value="10000">10s</option>
+                </select>
+                <button id="poll-toggle" aria-pressed="false" title="Pause or resume live updates">Pause</button>
+                <a href="labels.html" target="_blank" class="admin-only" style="color:white;text-decoration:none;padding:8px 12px;background:rgba(255,255,255,0.2);border-radius:6px;font-size:0.85rem;" title="Print Barcodes & QR codes">Labels</a>
+                <a href="slides.html" target="_blank" class="admin-only" style="color:white;text-decoration:none;padding:8px 12px;background:rgba(255,255,255,0.2);border-radius:6px;font-size:0.85rem;" title="Open Project Slideshow">Slides</a>
+                <a href="Makerspace_DBMS_Project_Presentation.pptx" download class="admin-only" style="color:white;text-decoration:none;padding:8px 12px;background:#4f46e5;border-radius:6px;font-size:0.85rem;font-weight:600;" title="Download PowerPoint Presentation">PPTX</a>
+                <span id="user-chip" class="user-chip hidden"></span>
+                <button id="logout-btn" class="hidden">Log out</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Login -->
+    <div id="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title">
+        <div class="login-card">
+            <h2 id="login-title">Sign in</h2>
+            <div class="seg" role="group" aria-label="Sign in as">
+                <button type="button" id="role-student" aria-pressed="true">Student</button>
+                <button type="button" id="role-admin" aria-pressed="false">Admin</button>
+            </div>
+            <form id="login-form">
+                <div class="form-group" id="login-student-group">
+                    <label for="login-student-id">Student ID</label>
+                    <input type="number" id="login-student-id" min="1" placeholder="e.g. 1">
+                </div>
+                <div class="form-group hidden" id="login-admin-group">
+                    <label for="login-pin">Admin PIN</label>
+                    <input type="password" id="login-pin" placeholder="Admin PIN" autocomplete="current-password">
+                </div>
+                <button type="submit" style="width:100%">Sign in</button>
+            </form>
+            <p id="login-msg" class="message" role="alert"></p>
+        </div>
+    </div>
+
+    <!-- Camera scanner -->
+    <div id="scan-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Camera scanner">
+        <div class="box">
+            <video id="scan-video" playsinline muted></video>
+            <p id="scan-status" class="hint" style="margin:10px 0">Point the camera at a barcode / QR code.</p>
+            <button id="scan-close" class="secondary">Close</button>
+        </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Sections" id="tabs">
+        <button role="tab" id="tab-dashboard" aria-controls="panel-dashboard" aria-selected="true" data-tab="dashboard">Dashboard</button>
+        <button role="tab" id="tab-reservations" aria-controls="panel-reservations" aria-selected="false" tabindex="-1" data-tab="reservations">Reservations</button>
+        <button role="tab" id="tab-matchmaker" aria-controls="panel-matchmaker" aria-selected="false" tabindex="-1" data-tab="matchmaker">Matchmaker</button>
+        <button role="tab" id="tab-analytics" class="admin-only" aria-controls="panel-analytics" aria-selected="false" tabindex="-1" data-tab="analytics">Analytics</button>
+        <button role="tab" id="tab-admin" class="admin-only" aria-controls="panel-admin" aria-selected="false" tabindex="-1" data-tab="admin">Admin</button>
+    </nav>
+
+    <main id="main" class="container">
+
+        <!-- ================= DASHBOARD ================= -->
+        <section id="panel-dashboard" class="panel contents-grid" role="tabpanel" aria-labelledby="tab-dashboard" style="display:contents">
+            <section class="card span-all" aria-labelledby="h-vault">
+                <h2 id="h-vault">Hardware Vault <span class="badge info" id="vault-count"></span></h2>
+                <div class="table-container">
+                    <table id="hardware-table">
+                        <caption class="sr-only">Hardware inventory</caption>
+                        <thead><tr>
+                            <th scope="col">ID</th><th scope="col">Item Name</th><th scope="col">Type</th>
+                            <th scope="col">Total</th><th scope="col">Available</th><th scope="col">Reserved today</th><th scope="col">Status</th>
+                        </tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="h-checkout">
+                <h2 id="h-checkout">Checkout Item</h2>
+                <form id="checkout-form">
+                    <div class="form-group admin-only">
+                        <label for="student-id">Student ID</label>
+                        <input type="number" id="student-id" min="1" placeholder="e.g. 1 (or scan STU-1)">
+                    </div>
+                    <p class="student-only hint" id="student-as" style="margin-top:0"></p>
+                    <div class="form-group">
+                        <label for="item-id">Select Item</label>
+                        <select id="item-id" required>
+                            <option value="" disabled selected>-- Choose an item --</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="quantity-group" style="display:none">
+                        <label for="quantity">Quantity <span id="quantity-max" class="hint"></span></label>
+                        <input type="number" id="quantity" min="1" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="due-date">Due Date</label>
+                        <input type="date" id="due-date" required>
+                    </div>
+                    <button type="submit">Complete Checkout</button>
+                </form>
+                <p id="checkout-msg" class="message" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="card" aria-labelledby="h-return">
+                <h2 id="h-return"><span id="return-heading">Apply for Return</span></h2>
+                <form id="return-form">
+                    <div class="form-group">
+                        <label for="checkout-return-id">Checkout ID</label>
+                        <input type="number" id="checkout-return-id" min="1" required placeholder="Enter Checkout ID">
+                    </div>
+                    <div class="form-group student-only">
+                        <label for="return-condition">Condition / Defect Note</label>
+                        <input type="text" id="return-condition" placeholder="e.g. Working properly, or describe any defect">
+                    </div>
+                    <button type="submit" id="return-btn">Apply for Return</button>
+                </form>
+                <p id="return-msg" class="message" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="card warning span-all" aria-labelledby="h-overdue">
+                <h2 id="h-overdue">Overdue Checkouts <span class="badge out" id="overdue-count"></span></h2>
+                <p class="hint">Items more than 7 days late are shown in red.</p>
+                <ul id="overdue-list" class="overdue-list" aria-live="polite"></ul>
+            </section>
+
+            <section class="card span-all" aria-labelledby="h-active">
+                <h2 id="h-active">Active Checkouts</h2>
+                <div class="table-container">
+                    <table id="active-table">
+                        <caption class="sr-only">Items currently checked out</caption>
+                        <thead><tr>
+                            <th scope="col">Checkout</th><th scope="col">Student</th><th scope="col">Item</th>
+                            <th scope="col">Qty</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Action</th>
+                        </tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <!-- ================= RESERVATIONS ================= -->
+        <section id="panel-reservations" class="panel hidden" role="tabpanel" aria-labelledby="tab-reservations" style="display:contents">
+            <section class="card" aria-labelledby="h-reserve">
+                <h2 id="h-reserve">Reserve Equipment</h2>
+                <p class="hint">Lock items for a future window so nobody else can check them out.</p>
+                <form id="reserve-form">
+                    <div class="form-group admin-only">
+                        <label for="res-student-id">Student ID</label>
+                        <input type="number" id="res-student-id" min="1" placeholder="e.g. 1">
+                    </div>
+                    <div class="form-group">
+                        <label for="res-item-id">Select Item</label>
+                        <select id="res-item-id" required><option value="" disabled selected>-- Choose an item --</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="res-quantity">Quantity</label>
+                        <input type="number" id="res-quantity" min="1" value="1" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label for="res-start">From</label><input type="date" id="res-start" required></div>
+                        <div class="form-group"><label for="res-end">Until</label><input type="date" id="res-end" required></div>
+                    </div>
+                    <button type="submit">Reserve</button>
+                </form>
+                <p id="reserve-msg" class="message" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="card" aria-labelledby="h-reslist">
+                <h2 id="h-reslist">Reservations</h2>
+                <div class="table-container">
+                    <table id="res-table">
+                        <caption class="sr-only">Reservations</caption>
+                        <thead><tr>
+                            <th scope="col">#</th><th scope="col">Student</th><th scope="col">Item</th><th scope="col">Qty</th>
+                            <th scope="col">Window</th><th scope="col">Status</th><th scope="col">Action</th>
+                        </tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <!-- ================= MATCHMAKER ================= -->
+        <section id="panel-matchmaker" class="panel hidden" role="tabpanel" aria-labelledby="tab-matchmaker" style="display:contents">
+            <section class="card span-all" aria-labelledby="h-newproj">
+                <h2 id="h-newproj">Create a Project &amp; Find Teammates</h2>
+                <p class="hint">Post a project with a needed skill to immediately trigger the automatic skill matchmaker algorithm.</p>
+                <form id="project-form" style="max-width:600px">
+                    <div class="form-group admin-only">
+                        <label for="proj-creator">Creator Student ID</label>
+                        <input type="number" id="proj-creator" min="1" placeholder="e.g. 1">
+                    </div>
+                    <div class="form-group">
+                        <label for="proj-name">Project Name</label>
+                        <input type="text" id="proj-name" required maxlength="150" placeholder="e.g. Autonomous Delivery Bot">
+                    </div>
+                    <div class="form-group">
+                        <label for="proj-skill">Missing Skill Needed</label>
+                        <div style="position: relative; width: 100%;">
+                            <input type="text" id="proj-skill" required maxlength="100" autocomplete="off" placeholder="Missing skill needed" style="padding-right: 130px;">
+                            <div id="proj-skill-ghost" style="position: absolute; left: 14px; top: 0; bottom: 0; display: none; align-items: center; z-index: 5; pointer-events: none; color: #4f46e5; opacity: 0.5; font-size: 0.95rem; font-weight: 600; font-style: italic;">
+                                <span id="ghost-skill-name"></span>
+                            </div>
+                            <button type="button" id="ghost-fill-btn" style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: none; z-index: 10; padding: 4px 10px; font-size: 0.78rem; font-weight: 600; background: rgba(99, 102, 241, 0.15); color: #4f46e5; border: 1px solid rgba(99, 102, 241, 0.35); border-radius: 4px; cursor: pointer;">
+                                Use Suggestion
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" style="margin-top:10px">Create Project &amp; Find Matches</button>
+                </form>
+                <div id="project-msg" style="margin-top:14px" role="status" aria-live="polite"></div>
+            </section>
+
+            <section class="card span-all" aria-labelledby="h-smart">
+                <h2 id="h-smart">Smart Matches <span class="badge info">synonym-aware</span></h2>
+                <p class="hint">Understands related skills (e.g. "self-driving" matches ROS2, "firmware" matches Embedded C) and ranks candidates.</p>
+                <div id="smart-matches" class="match-grid"></div>
+            </section>
+
+            <section class="card span-all" aria-labelledby="h-exact">
+                <h2 id="h-exact">Exact Matches</h2>
+                <div class="table-container">
+                    <table id="recommendations-table">
+                        <caption class="sr-only">Exact skill matches</caption>
+                        <thead><tr><th scope="col">Project</th><th scope="col">Skill Needed</th><th scope="col">Recommended Student</th><th scope="col">Student ID</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="card span-all" aria-labelledby="h-bom">
+                <h2 id="h-bom">Project Kits &amp; BOM Feasibility <span class="badge info">view: v_project_bom_feasibility</span></h2>
+                <p class="hint">Relational division comparing each project's Bill of Materials (BOM) against live inventory stock in the vault.</p>
+                <div class="table-container">
+                    <table id="bom-table">
+                        <caption class="sr-only">Project Bill of Materials Feasibility</caption>
+                        <thead><tr><th scope="col">Project</th><th scope="col">Creator</th><th scope="col">BOM Items</th><th scope="col">In-Stock Items</th><th scope="col">Build Readiness</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <!-- ================= ANALYTICS ================= -->
+        <section id="panel-analytics" class="panel hidden admin-only" role="tabpanel" aria-labelledby="tab-analytics" style="display:contents">
+            <section class="card span-all" aria-labelledby="h-stats">
+                <h2 id="h-stats">Overview</h2>
+                <div class="stats" id="stats"></div>
+            </section>
+            <section class="card" aria-labelledby="h-top">
+                <h2 id="h-top">Most Borrowed Parts</h2>
+                <div class="chart-box"><canvas id="chart-top" role="img" aria-label="Bar chart of most borrowed parts"></canvas></div>
+            </section>
+            <section class="card" aria-labelledby="h-daily">
+                <h2 id="h-daily">Checkouts - Last 14 Days</h2>
+                <div class="chart-box"><canvas id="chart-daily" role="img" aria-label="Line chart of units checked out per day"></canvas></div>
+            </section>
+            <section class="card span-all" aria-labelledby="h-recs">
+                <h2 id="h-recs">Budget Recommendations</h2>
+                <p class="hint">Based on current utilization and the last 30 days of demand.</p>
+                <ul id="rec-list" class="rec-list"></ul>
+            </section>
+            <section class="card span-all" aria-labelledby="h-heat">
+                <h2 id="h-heat">Utilization Heat</h2>
+                <div class="table-container">
+                    <table id="heat-table">
+                        <caption class="sr-only">Item utilization</caption>
+                        <thead><tr><th scope="col">Item</th><th scope="col">Total</th><th scope="col">In use</th><th scope="col">Utilization</th><th scope="col">Borrowed (30d)</th><th scope="col">Borrowed (all time)</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <!-- ================= ADMIN ================= -->
+        <section id="panel-admin" class="panel hidden admin-only" role="tabpanel" aria-labelledby="tab-admin" style="display:contents">
+            <section class="card span-all" aria-labelledby="h-alerts">
+                <h2 id="h-alerts">Low-Stock Alerts <span class="badge low" id="alert-count"></span></h2>
+                <div class="table-container">
+                    <table id="alerts-table">
+                        <caption class="sr-only">Open low stock alerts</caption>
+                        <thead><tr><th scope="col">When</th><th scope="col">Alert</th><th scope="col">Restock</th><th scope="col"></th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="h-additem">
+                <h2 id="h-additem">Add Inventory Item</h2>
+                <form id="additem-form">
+                    <div class="form-group"><label for="new-name">Item name</label><input id="new-name" type="text" required maxlength="100"></div>
+                    <div class="form-row">
+                        <div class="form-group"><label for="new-stock">Stock</label><input id="new-stock" type="number" min="0" value="1" required></div>
+                        <div class="form-group"><label for="new-type">Type</label>
+                            <select id="new-type"><option value="hardware">Hardware (returnable)</option><option value="consumable">Consumable</option></select></div>
+                        <div class="form-group"><label for="new-reorder">Reorder point</label><input id="new-reorder" type="number" min="0" value="0"></div>
+                    </div>
+                    <button type="submit">Add item</button>
+                </form>
+                <p id="additem-msg" class="message" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="card" aria-labelledby="h-io">
+                <h2 id="h-io">Export / Import</h2>
+                <h3>Export CSV</h3>
+                <div class="btn-row">
+                    <button id="export-all">Download all (6 CSVs)</button>
+                    <button class="secondary small" data-export="hardware">hardware</button>
+                    <button class="secondary small" data-export="students">students</button>
+                    <button class="secondary small" data-export="checkouts">checkouts</button>
+                    <button class="secondary small" data-export="log">audit log</button>
+                </div>
+                <h3>Import hardware from CSV</h3>
+                <p class="hint">Columns: <code>Item_Name, Total_Stock</code> (optional <code>Item_Type, Reorder_Point</code>). Rows are validated; duplicates are skipped.</p>
+                <div class="form-group"><label for="import-file">CSV file</label><input type="file" id="import-file" accept=".csv,text/csv"></div>
+                <div class="btn-row">
+                    <button id="import-btn">Validate &amp; import</button>
+                    <button id="import-template" class="secondary">Download template</button>
+                </div>
+                <p id="import-msg" class="message" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="card span-all" aria-labelledby="h-notif">
+                <h2 id="h-notif">Overdue Nudges (email)</h2>
+                <p class="hint">Runs automatically every day at 08:00 server time. Delivery is simulated until an email provider is configured.</p>
+                <div class="btn-row">
+                    <button id="nudge-run">Send nudges now</button>
+                    <button id="nudge-force" class="secondary">Re-send to everyone</button>
+                </div>
+                <p id="nudge-msg" class="message" role="status" aria-live="polite"></p>
+                <div class="table-container" style="margin-top:14px">
+                    <table id="notif-table">
+                        <caption class="sr-only">Sent notifications</caption>
+                        <thead><tr><th scope="col">When</th><th scope="col">To</th><th scope="col">Message</th><th scope="col">Status</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card span-all" aria-labelledby="h-log">
+                <h2 id="h-log">Audit Log</h2>
+                <div class="table-container">
+                    <table id="log-table">
+                        <caption class="sr-only">Checkout audit log</caption>
+                        <thead><tr><th scope="col">When</th><th scope="col">Action</th><th scope="col">Checkout</th><th scope="col">Student</th><th scope="col">Item</th><th scope="col">Qty</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <div id="toasts" aria-live="polite"></div>
+    <script src="app.js?v=20261029_clear_msg"></script>
+</body>
+</html>

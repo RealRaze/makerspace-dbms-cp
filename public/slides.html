@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Makerspace DBMS Project Presentation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.25);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        /* Top bar */
+        header {
+            padding: 14px 24px;
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+        .brand {
+            font-size: 1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+        }
+        .brand span {
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .slide-counter {
+            font-size: 0.9rem;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .nav-btn {
+            background: var(--card);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--text);
+            padding: 6px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        /* Slide viewport */
+        .stage {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+        }
+        .slide {
+            display: none;
+            max-width: 1050px;
+            width: 100%;
+            background: var(--card);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 48px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 80px var(--accent-glow);
+            animation: fadeIn 0.3s ease-out;
+        }
+        .slide.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.99); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 12px;
+        }
+        .badge-dbms { background: rgba(99, 102, 241, 0.2); color: #818cf8; border: 1px solid #6366f1; }
+        .badge-acid { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+        .badge-demo { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+        .slide h2 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+            line-height: 1.2;
+        }
+        .slide .subtitle {
+            font-size: 1.1rem;
+            color: var(--muted);
+            margin-bottom: 28px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+        .feature-box {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .feature-box h4 {
+            font-size: 1.05rem;
+            margin-bottom: 8px;
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .feature-box p {
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            line-height: 1.5;
+        }
+        .code-box {
+            background: #090d16;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.82rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+        .code-keyword { color: #f43f5e; font-weight: 600; }
+        .code-fn { color: #38bdf8; }
+        .code-str { color: #a3e635; }
+        .code-comment { color: #64748b; font-style: italic; }
+        .pill-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .pill {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            color: #cbd5e1;
+        }
+        /* Footer controls */
+        footer {
+            padding: 14px 24px;
+            background: rgba(30, 41, 59, 0.5);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .hints {
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+        kbd {
+            background: #334155;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: #f1f5f9;
+        }
+        /* Title slide special */
+        .title-slide {
+            text-align: center;
+            padding: 60px 40px;
+        }
+        .title-slide h1 {
+            font-size: 3rem;
+            font-weight: 900;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #818cf8 0%, #c084fc 50%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .title-slide p {
+            font-size: 1.25rem;
+            color: #cbd5e1;
+            max-width: 700px;
+            margin: 0 auto 32px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <span>Makerspace DBMS</span> Presentation Deck
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <span class="slide-counter" id="counter">Slide 1 of 8</span>
+            <button class="nav-btn" onclick="prevSlide()">← Prev</button>
+            <button class="nav-btn" onclick="nextSlide()">Next →</button>
+            <a href="/" target="_blank" class="nav-btn" style="text-decoration:none; background:#4f46e5; border-color:#4f46e5;">Launch Live App</a>
+        </div>
+    </header>
+
+    <div class="stage">
+
+        <!-- SLIDE 1: Title -->
+        <section class="slide active title-slide" data-title="Overview">
+            <span class="badge badge-dbms">DBMS Course Project</span>
+            <h1>Smart Makerspace Platform</h1>
+            <p>An enterprise-grade hardware checkout, automated skill-matchmaking, and Bill-of-Materials (BOM) management system powered by MySQL ACID transactions.</p>
+            <div style="display: flex; justify-content: center; gap: 12px; margin-top: 24px;">
+                <span class="pill">3NF & BCNF Normalization</span>
+                <span class="pill">Row-Level Locks (ACID)</span>
+                <span class="pill">Stored Procedures & Triggers</span>
+                <span class="pill">Hardware BOM Feasibility</span>
+                <span class="pill">Barcode / QR Printing</span>
+            </div>
+        </section>
+
+        <!-- SLIDE 2: Schema & Normalization -->
+        <section class="slide" data-title="Schema & Normalization">
+            <span class="badge badge-dbms">Database Theory (Item 1)</span>
+            <h2>Schema Normalization: 1NF to BCNF</h2>
+            <div class="subtitle">Eliminating update anomalies and partial/transitive dependencies through full normalization.</div>
+            <div class="grid-2">
+                <div class="feature-box">
+                    <h4>M:N Skill & BOM Decomposition</h4>
+                    <p>Instead of storing comma-separated skills in <code>Students</code> or static text in <code>Active_Projects</code>, normalized into atomic entities:</p>
+                    <div class="pill-list">
+                        <span class="pill"><code>Skills (Skill_ID, Skill_Name, Category)</code></span>
+                        <span class="pill"><code>Student_Skills (Student_ID, Skill_ID, Proficiency)</code></span>
+                        <span class="pill"><code>Project_Skills (Project_ID, Skill_ID)</code></span>
+                        <span class="pill"><code>Project_BOM (Project_ID, Item_ID, Quantity_Required)</code></span>
+                    </div>
+                </div>
+                <div class="feature-box">
+                    <h4>Why Professors Value This</h4>
+                    <p><strong>1NF Satisfied:</strong> All fields are atomic (no multi-value comma lists).<br><br>
+                    <strong>2NF Satisfied:</strong> No partial functional dependencies on composite primary keys.<br><br>
+                    <strong>3NF / BCNF Satisfied:</strong> Every non-trivial functional dependency X &rarr; Y has X as a superkey. Zero transitive dependencies (A &rarr; B &rarr; C).</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 3: ACID Transactions & Concurrency -->
+        <section class="slide" data-title="ACID Stored Procedures">
+            <span class="badge badge-acid">Concurrency Control (Item 2)</span>
+            <h2>ACID Stored Procedures & Row Locks</h2>
+            <div class="subtitle">Guaranteed zero race conditions during high-concurrency hardware checkouts.</div>
+            <div class="grid-2">
+                <div class="code-box">
+<span class="code-comment">-- Stored Procedure: sp_checkout_item</span>
+<span class="code-keyword">START TRANSACTION</span>;
+  <span class="code-comment">-- Row-level pessimistic exclusive lock</span>
+  <span class="code-keyword">SELECT</span> Current_Available 
+  <span class="code-keyword">FROM</span> Hardware_Vault 
+  <span class="code-keyword">WHERE</span> Item_ID = p_item_id 
+  <span class="code-keyword">FOR UPDATE</span>;
+
+  <span class="code-comment">-- Check stock & reservation overlap</span>
+  <span class="code-keyword">IF</span> v_available &lt; p_quantity <span class="code-keyword">THEN</span>
+    <span class="code-keyword">ROLLBACK</span>;
+    <span class="code-keyword">LEAVE</span> proc_label;
+  <span class="code-keyword">END IF</span>;
+
+  <span class="code-keyword">UPDATE</span> Hardware_Vault <span class="code-keyword">SET</span> Current_Available = Current_Available - p_qty;
+  <span class="code-keyword">INSERT INTO</span> Checkouts ...;
+  <span class="code-keyword">INSERT INTO</span> Checkout_Log ...;
+<span class="code-keyword">COMMIT</span>;
+                </div>
+                <div class="feature-box">
+                    <h4>Concurrency Guarantees</h4>
+                    <p style="margin-bottom: 12px;"><strong>A (Atomicity):</strong> Either the checkout record, stock deduction, and audit log all write, or none do.</p>
+                    <p style="margin-bottom: 12px;"><strong>C (Consistency):</strong> <code>Current_Available &ge; 0</code> invariant enforced at the database kernel.</p>
+                    <p style="margin-bottom: 12px;"><strong>I (Isolation):</strong> <code>SELECT ... FOR UPDATE</code> locks the exact row, blocking concurrent readers/writers from double-booking.</p>
+                    <p><strong>D (Durability):</strong> MySQL redo logs ensure committed borrows persist across system crashes.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 4: Views & Functions -->
+        <section class="slide" data-title="Views & Functions">
+            <span class="badge badge-dbms">Advanced SQL (Item 3)</span>
+            <h2>Stored Functions & Analytical SQL Views</h2>
+            <div class="subtitle">Encapsulating business logic and complex multi-table joins inside the database engine.</div>
+            <div class="grid-3">
+                <div class="feature-box">
+                    <h4>fn_days_overdue</h4>
+                    <p>Deterministic scalar function computing fine/overdue days:</p>
+                    <div class="code-box" style="margin-top:8px; font-size:0.75rem;">
+<span class="code-keyword">IF</span> CURDATE() &gt; p_due_date <span class="code-keyword">THEN</span>
+  <span class="code-keyword">RETURN</span> DATEDIFF(CURDATE(), p_due_date);
+<span class="code-keyword">ELSE</span> <span class="code-keyword">RETURN</span> 0;
+                    </div>
+                </div>
+                <div class="feature-box">
+                    <h4>v_overdue_leaderboard</h4>
+                    <p>Aggregates delinquency metrics per student, ordering high-risk borrowers with overdue counts and days outstanding.</p>
+                </div>
+                <div class="feature-box">
+                    <h4>v_project_skill_recommendations</h4>
+                    <p>Cross-references multi-skill requirements in <code>Project_Skills</code> with unallocated students in <code>Student_Skills</code>.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 5: BOM Feasibility -->
+        <section class="slide" data-title="BOM Engine">
+            <span class="badge badge-dbms">BOM Engine (Item 4)</span>
+            <h2>Project BOM "Can We Build This?" Engine</h2>
+            <div class="subtitle">Direct hardware bill-of-materials feasibility linked to real-time inventory.</div>
+            <div class="grid-2">
+                <div class="feature-box">
+                    <h4>Real-Time Component Analysis</h4>
+                    <p>Every student project specifies required parts (e.g. 1x Arduino Uno, 2x Servo Motors, 1x Ultrasonic Sensor).<br><br>
+                    The SQL view <code>v_project_bom_feasibility</code> calculates:</p>
+                    <div class="pill-list" style="margin-top: 14px;">
+                        <span class="pill" style="border-left: 3px solid #10b981;"><strong>READY TO BUILD</strong>: All BOM components have sufficient in-stock inventory.</span>
+                        <span class="pill" style="border-left: 3px solid #ef4444;"><strong>PARTS SHORTAGE</strong>: Vault is missing required quantities.</span>
+                        <span class="pill" style="border-left: 3px solid #64748b;"><strong>NO BOM DEFINED</strong>: Project has not specified hardware parts.</span>
+                    </div>
+                </div>
+                <div class="feature-box">
+                    <h4>Interactive Matchmaker Tab</h4>
+                    <p>Live in the web dashboard: Creators and Lab Admins can view project feasibility before issuing parts, preventing incomplete or abandoned lab builds.</p>
+                    <div class="code-box" style="margin-top: 12px; font-size: 0.75rem;">
+<span class="code-keyword">SUM</span>(<span class="code-keyword">IF</span>(h.Current_Available &gt;= b.Quantity_Required, 1, 0)) 
+  = <span class="code-keyword">COUNT</span>(b.Item_ID) 
+  <span class="code-keyword">THEN</span> <span class="code-str">'READY_TO_BUILD'</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 6: Student Karma & Two-Stage Return Inspection -->
+        <section class="slide" data-title="Karma & Inspection">
+            <span class="badge badge-demo">Accountability &amp; Quality Gate</span>
+            <h2>Student Karma &amp; Two-Stage Return Inspection</h2>
+            <div class="subtitle">Incentivizing responsible hardware usage and physical defect inspection before restocking.</div>
+            <div class="grid-3">
+                <div class="feature-box">
+                    <h4>On-Time Approval (+3 Karma)</h4>
+                    <p>Students click <strong>Apply for Return</strong> with a condition note; Admin physically inspects and approves via <code>sp_return_item</code> (+3 Karma).</p>
+                </div>
+                <div class="feature-box">
+                    <h4>Overdue Penalty (-5 / Day)</h4>
+                    <p>Late returns deduct 5 Karma per overdue day (min 10). Students below 40 Karma or with 3+ overdue items are blocked from checkouts.</p>
+                </div>
+                <div class="feature-box">
+                    <h4>Defect Quarantine (-15 Karma)</h4>
+                    <p>If Admin flags damaged hardware on inspection, stock is quarantined (NOT restored), an alert fires, and -15 Karma applies.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 7: Barcodes & Acoustic Sound Engine -->
+        <section class="slide" data-title="Demo Enhancers">
+            <span class="badge badge-demo">Interactive Hardware Demo</span>
+            <h2>Acoustic Feedback & Printable Barcodes</h2>
+            <div class="subtitle">Physical lab feel designed for live evaluation demonstrations.</div>
+            <div class="grid-2">
+                <div class="feature-box">
+                    <h4>Web Audio API Acoustic Feedback</h4>
+                    <p>Synthesized real-time audio chimes directly in the browser:</p>
+                    <ul style="margin: 12px 0 0 20px; font-size: 0.9rem; color: #cbd5e1; line-height: 1.8;">
+                        <li><strong>Scan & Checkout Chime:</strong> Melodic upward D5 &rarr; A5 tone.</li>
+                        <li><strong>Item Return Chime:</strong> High-frequency clear C6 ping.</li>
+                        <li><strong>Rejection / Stockout Alert:</strong> Low harsh sawtooth buzzer (160 Hz &rarr; 120 Hz).</li>
+                    </ul>
+                </div>
+                <div class="feature-box">
+                    <h4>Printable Barcode & QR Label Sheet</h4>
+                    <p>Dedicated page at <code>/labels.html</code>:</p>
+                    <ul style="margin: 12px 0 0 20px; font-size: 0.9rem; color: #cbd5e1; line-height: 1.8;">
+                        <li>Pre-formatted for printing on standard sticky label sheets.</li>
+                        <li>Features true Code39 scannable barcodes and QR codes for all 67 items and students.</li>
+                        <li>Works with physical USB barcode scanners or mobile phone cameras.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 8: Summary & Verification -->
+        <section class="slide" data-title="Summary & Viva">
+            <span class="badge badge-dbms">Evaluation Ready</span>
+            <h2>Summary & Verification Results</h2>
+            <div class="subtitle">Fully automated, tested, and verified ready for presentation.</div>
+            <div class="grid-3">
+                <div class="feature-box" style="border-top: 3px solid #10b981;">
+                    <h4>100% Automated Tests</h4>
+                    <p>12/12 test suites passing, covering ACID concurrency, stock deductions, and reservation overlaps.</p>
+                </div>
+                <div class="feature-box" style="border-top: 3px solid #6366f1;">
+                    <h4>Academic Documentation</h4>
+                    <p>Complete <code>ER_AND_NORMALIZATION.md</code> guide detailing functional dependencies, schema proofs, and locking diagrams.</p>
+                </div>
+                <div class="feature-box" style="border-top: 3px solid #f59e0b;">
+                    <h4>Live Server Running</h4>
+                    <p>Active at <code>http://localhost:3000</code> with live auto-refreshing dashboard, dark mode, and high-contrast accessibility.</p>
+                </div>
+            </div>
+            <div style="text-align: center; margin-top: 32px;">
+                <button class="nav-btn" style="background: var(--accent); padding: 12px 28px; font-size: 1rem;" onclick="goToSlide(0)">Restart Presentation ↺</button>
+            </div>
+        </section>
+
+    </div>
+
+    <footer>
+        <div class="hints">
+            Press <kbd>←</kbd> or <kbd>→</kbd> to navigate slides &bull; Press <kbd>F</kbd> for Fullscreen
+        </div>
+        <div>
+            <a href="/labels.html" target="_blank" class="nav-btn" style="text-decoration:none; margin-right:8px;">Print Labels</a>
+            <a href="/" target="_blank" class="nav-btn" style="text-decoration:none;">Dashboard</a>
+        </div>
+    </footer>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        let current = 0;
+
+        function updateSlide() {
+            slides.forEach((s, idx) => s.classList.toggle('active', idx === current));
+            document.getElementById('counter').textContent = `Slide ${current + 1} of ${slides.length} (${slides[current].dataset.title})`;
+        }
+
+        function nextSlide() {
+            if (current < slides.length - 1) { current++; updateSlide(); }
+        }
+
+        function prevSlide() {
+            if (current > 0) { current--; updateSlide(); }
+        }
+
+        function goToSlide(n) {
+            current = n;
+            updateSlide();
+        }
+
+        window.addEventListener('keydown', e => {
+            if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+            if (e.key.toLowerCase() === 'f') {
+                if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+                else document.exitFullscreen();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+openapi: 3.0.3
+info:
+  title: Makerspace Management API
+  version: 2.0.0
+  description: |
+    Log in via `POST /api/login`, then send `Authorization: Bearer <token>` on every request.
+    Admin PIN defaults to `admin123` (env `ADMIN_PIN`). Students log in with their Student ID.
+servers:
+  - url: /
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      properties: { error: { type: string } }
+security:
+  - bearer: []
+paths:
+  /api/login:
+    post:
+      summary: Sign in (admin PIN or student ID)
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { type: string, enum: [admin, student] }
+                pin: { type: string }
+                studentId: { type: integer }
+      responses:
+        '200': { description: Session token }
+        '401': { description: Bad credentials }
+  /api/logout:
+    post: { summary: End the session, responses: { '200': { description: OK } } }
+  /api/me:
+    get: { summary: Current user, responses: { '200': { description: OK } } }
+  /api/hardware:
+    get: { summary: List inventory (includes Reserved_Today), responses: { '200': { description: OK } } }
+    post: { summary: "[admin] Add an item", responses: { '201': { description: Created } } }
+  /api/hardware/{id}/restock:
+    post:
+      summary: "[admin] Increase stock"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { amount: { type: integer } } } } }
+      responses: { '200': { description: OK } }
+  /api/checkouts:
+    post:
+      summary: Check out `quantity` units under ONE checkout ID (honors reservations)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itemId, dueDate]
+              properties:
+                studentId: { type: integer, description: Admin only; students always use their own ID }
+                itemId: { type: integer }
+                quantity: { type: integer, minimum: 1 }
+                dueDate: { type: string, format: date }
+      responses:
+        '201': { description: Checkout created }
+        '400': { description: Not enough stock / reserved by others }
+  /api/checkouts/active:
+    get: { summary: Items currently out (students see only theirs), responses: { '200': { description: OK } } }
+  /api/checkouts/overdue:
+    get: { summary: Overdue, unresolved checkouts with Days_Overdue, responses: { '200': { description: OK } } }
+  /api/checkouts/{id}/return:
+    post:
+      summary: Return a checkout (stock restored by trigger)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: OK } }
+  /api/checkouts/{id}/resolve:
+    post:
+      summary: "[admin] Archive an overdue checkout (stock is not restored)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: OK } }
+  /api/reservations:
+    get: { summary: List reservations, responses: { '200': { description: OK } } }
+    post:
+      summary: Reserve items for a future window
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                studentId: { type: integer }
+                itemId: { type: integer }
+                quantity: { type: integer }
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+      responses: { '201': { description: Created }, '400': { description: Not enough capacity } }
+  /api/reservations/{id}/cancel:
+    post:
+      summary: Cancel a reservation
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: OK } }
+  /api/reservations/{id}/fulfill:
+    post:
+      summary: "[admin] Convert a reservation into a checkout"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: OK } }
+  /api/projects:
+    get: { summary: List projects, responses: { '200': { description: OK } } }
+    post: { summary: Post a project that needs a skill, responses: { '201': { description: Created } } }
+  /api/projects/recommendations:
+    get: { summary: Exact-match recommendations, responses: { '200': { description: OK } } }
+  /api/projects/smart-matches:
+    get: { summary: Synonym-aware ranked matches per project, responses: { '200': { description: OK } } }
+  /api/scan/{code}:
+    get:
+      summary: Resolve a scanned code (STU-<id> or ITM-<id>)
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: OK }, '404': { description: Not found } }
+  /api/analytics:
+    get: { summary: "[admin] Stats, charts data and budget recommendations", responses: { '200': { description: OK } } }
+  /api/log:
+    get: { summary: "[admin] Audit log", responses: { '200': { description: OK } } }
+  /api/alerts:
+    get: { summary: "[admin] Open low-stock alerts", responses: { '200': { description: OK } } }
+  /api/alerts/{id}/ack:
+    post:
+      summary: "[admin] Dismiss an alert"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: OK } }
+  /api/notifications:
+    get: { summary: "[admin] Sent nudges", responses: { '200': { description: OK } } }
+  /api/notifications/run:
+    post: { summary: "[admin] Send overdue nudges now", responses: { '200': { description: OK } } }
+  /api/export/{table}:
+    get:
+      summary: "[admin] Download a table as CSV"
+      parameters: [{ name: table, in: path, required: true, schema: { type: string, enum: [hardware, students, projects, checkouts, log, reservations] } }]
+      responses: { '200': { description: CSV file } }
+  /api/import/hardware:
+    post:
+      summary: "[admin] Import hardware from CSV text"
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { csv: { type: string } } } } }
+      responses: { '200': { description: Import summary with per-row errors } }

@@ -1,0 +1,23 @@
+Project_ID,Project_Name,Missing_Skill_Needed,Creator_ID
+1,"Autonomous Rover","Computer Vision",3
+2,"Smart Greenhouse","Embedded C",1
+3,"Cloud-Connected Weather Station","Computer Vision",16
+4,"IoT Weather Station","Vue",25
+5,"Self-Driving Greenhouse","CAD Design",30
+6,"IoT Rover","Machine Learning",18
+7,"Cloud-Connected Arm","Computer Vision",26
+8,"AI-Powered Greenhouse","3D Printing",28
+9,"Remote Arm","CAD Design",5
+10,"Automated Weather Station","C++",13
+11,"IoT Rover","Node.js",16
+12,"Self-Driving Drone","Embedded C",14
+13,"Self-Driving Security System","Machine Learning",2
+14,"Robotic Arm","ROS2",4
+15,"Cloud-Connected Arm","React",24
+16,"AI-Powered Rover","Machine Learning",10
+17,"Self-Driving Dispenser","3D Printing",22
+18,"IoT Security System","C++",21
+19,"Self-Driving Turret","Vue",18
+20,"Robotic Arm","Machine Learning",27
+21,"Autonomous Submarine","ROS2",25
+22,"AI-Powered Dispenser","Embedded C",2

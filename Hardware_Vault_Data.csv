@@ -1,0 +1,66 @@
+Item_ID,Item_Name,Total_Stock,Current_Available
+1,"Raspberry Pi 4",10,10
+2,"Arduino Uno",20,19
+3,"RPLiDAR A1",5,5
+4,"MG996R Servo",50,49
+5,"Jetson Nano",3,3
+6,"Bluetooth Module Ultimate - Model 994",48,48
+7,"Jumper Cable Pack - Model 644",8,8
+8,"Raspberry Pi Ultimate - Model 121",17,17
+9,"Arduino V2 - Model 575",5,5
+10,"Jumper Cable Ultimate - Model 761",28,27
+11,"OLED Display V2 - Model 349",7,7
+12,"LiPo Battery V2 - Model 150",38,38
+13,"Servo Motor Max - Model 862",36,36
+14,"OLED Display Lite - Model 938",50,50
+15,"Rover Chassis V2 - Model 672",51,51
+16,"Jumper Cable V3 - Model 608",20,20
+17,"Jumper Cable Basic - Model 145",45,45
+18,"Rover Chassis Mini - Model 364",33,33
+19,"Arduino Max - Model 925",44,44
+20,"Arduino V2 - Model 447",35,35
+21,"ESP32 V2 - Model 66",45,45
+22,"LiDAR Sensor Max - Model 443",43,43
+23,"Breadboard Ultimate - Model 718",8,7
+24,"Jumper Cable Kit - Model 490",22,22
+25,"LiDAR Sensor Pro - Model 577",49,48
+26,"LiDAR Sensor Basic - Model 521",28,28
+27,"Breadboard Pro - Model 277",8,8
+28,"Breadboard Basic - Model 651",45,45
+29,"ESP32 V2 - Model 430",9,9
+30,"Jetson Max - Model 447",54,54
+31,"LiPo Battery Max - Model 535",30,30
+32,"Arduino V3 - Model 60",15,15
+33,"Servo Motor Pack - Model 941",54,54
+34,"ESP32 Lite - Model 331",9,9
+35,"Servo Motor Pro - Model 260",34,34
+36,"OLED Display Pro - Model 615",33,33
+37,"Servo Motor V2 - Model 155",38,38
+38,"Raspberry Pi Lite - Model 269",21,21
+39,"LiPo Battery Mini - Model 722",12,12
+40,"Raspberry Pi Ultimate - Model 940",44,44
+41,"LiPo Battery Pack - Model 678",40,40
+42,"Raspberry Pi Pro - Model 162",39,39
+43,"LiPo Battery Lite - Model 483",5,5
+44,"LiDAR Sensor Kit - Model 721",52,52
+45,"OLED Display V3 - Model 754",50,50
+46,"Bluetooth Module Ultimate - Model 182",34,34
+47,"Arduino Mini - Model 461",22,22
+48,"Bluetooth Module Ultimate - Model 316",21,21
+49,"Arduino Max - Model 447",25,25
+50,"Arduino Lite - Model 801",25,25
+51,"LiPo Battery Ultimate - Model 749",50,50
+52,"LiDAR Sensor Max - Model 378",28,28
+53,"Rover Chassis Kit - Model 493",49,48
+54,"Rover Chassis Max - Model 554",27,27
+55,"Rover Chassis Max - Model 406",26,26
+56,"OLED Display Kit - Model 862",20,19
+57,"Rover Chassis V3 - Model 770",20,20
+58,"ESP32 Ultimate - Model 747",29,29
+59,"LiPo Battery Lite - Model 611",27,27
+60,"Breadboard V3 - Model 577",18,18
+61,"Breadboard Pack - Model 3",34,34
+62,"ESP32 V3 - Model 752",16,16
+63,"LiPo Battery Mini - Model 347",34,34
+64,"Arduino Ultimate - Model 824",14,14
+65,"Arduino Mini - Model 944",31,31

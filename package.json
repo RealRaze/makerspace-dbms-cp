@@ -1,0 +1,23 @@
+{
+  "name": "makerspace",
+  "version": "2.0.0",
+  "description": "Makerspace Management",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/",
+    "test:integration": "TEST_DB=1 node --test tests/",
+    "migrate": "mysql -u root < migrate_v2.sql",
+    "seed:demo": "node seed_demo.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "mysql2": "^3.6.0",
+    "pptxgenjs": "^4.0.1"
+  }
+}

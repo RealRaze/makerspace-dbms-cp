@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Makerspace Printable Labels (Barcodes & QR)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Libre+Barcode+39+Text&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: #f4f5f7;
+            margin: 0;
+            padding: 24px;
+            color: #111;
+        }
+        .header {
+            max-width: 900px;
+            margin: 0 auto 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 { margin: 0; font-size: 1.5rem; }
+        .btn-print {
+            background: #4f46e5;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn-print:hover { background: #4338ca; }
+        .grid {
+            max-width: 900px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+        .label-card {
+            background: #fff;
+            border: 2px dashed #9ca3af;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            page-break-inside: avoid;
+        }
+        .label-card.student { border-color: #3b82f6; }
+        .label-card.item { border-color: #10b981; }
+        .tag {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+        }
+        .tag.student { background: #dbeafe; color: #1e40af; }
+        .tag.item { background: #d1fae5; color: #065f46; }
+        .name {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 8px;
+            height: 2.4em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .barcode {
+            font-family: 'Libre Barcode 39 Text', cursive;
+            font-size: 38px;
+            line-height: 1;
+            letter-spacing: 2px;
+            margin: 6px 0;
+            user-select: all;
+        }
+        .code-box {
+            font-family: monospace;
+            background: #f3f4f6;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            display: inline-block;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .header { display: none; }
+            .grid { gap: 10px; max-width: 100%; }
+            .label-card { border: 1px solid #666; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>Makerspace Barcode & QR Sheet</h1>
+            <p style="margin: 4px 0 0; color: #666; font-size: 0.9rem;">Print these or scan them directly off your screen using the dashboard scanner</p>
+        </div>
+        <div>
+            <button class="btn-print" onclick="window.print()">Print Sheet</button>
+            <a href="/" style="margin-left: 12px; color: #4f46e5; text-decoration: none; font-weight: 600;">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <div class="grid" id="labels-container">
+        <!-- Populated via API -->
+    </div>
+
+    <script>
+        async function loadLabels() {
+            const container = document.getElementById('labels-container');
+            const token = JSON.parse(localStorage.getItem('session') || '{}').token;
+            const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+            try {
+                const [hwRes, stRes] = await Promise.all([
+                    fetch('/api/hardware', { headers }),
+                    fetch('/api/students', { headers }).catch(() => ({ ok: false }))
+                ]);
+
+                const items = hwRes.ok ? await hwRes.json() : [];
+                let students = stRes.ok ? await stRes.json() : [];
+
+                if (!students.length) {
+                    students = [
+                        { Student_ID: 1, Name: 'Alice Johnson' },
+                        { Student_ID: 2, Name: 'Bob Smith' },
+                        { Student_ID: 3, Name: 'Charlie Davis' },
+                        { Student_ID: 4, Name: 'Diana Prince' }
+                    ];
+                }
+
+                let html = '';
+
+                // Students
+                students.slice(0, 6).forEach(s => {
+                    const code = `STU-${s.Student_ID}`;
+                    html += `
+                        <div class="label-card student">
+                            <span class="tag student">Student ID Badge</span>
+                            <div class="name">${s.Name}</div>
+                            <div class="barcode">*${code}*</div>
+                            <div class="code-box">${code}</div>
+                        </div>
+                    `;
+                });
+
+                // Hardware Items
+                items.slice(0, 12).forEach(i => {
+                    const code = `ITM-${i.Item_ID}`;
+                    html += `
+                        <div class="label-card item">
+                            <span class="tag item">Hardware Bin Label</span>
+                            <div class="name">${i.Item_Name}</div>
+                            <div class="barcode">*${code}*</div>
+                            <div class="code-box">${code}</div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+            } catch (e) {
+                container.innerHTML = `<p style="color:red">Failed to load data: ${e.message}. Make sure you are logged in on the main dashboard.</p>`;
+            }
+        }
+        loadLabels();
+    </script>
+</body>
+</html>
